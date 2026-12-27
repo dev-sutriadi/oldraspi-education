@@ -10,7 +10,19 @@ Pusat belajar klasik untuk Raspberry Pi ARMv6 dan Linux X11. Satu peluncur menam
 | 4 | Sains | Unsur kimia, tata surya, satuan fisika |
 | 5 | Logika | Tiga lintasan robot dengan rintangan |
 
-## Menjalankan di Alpine armhf
+## Memasang dari apkrepo
+
+Di Alpine Linux 3.25 armhf dengan [repositori Ruztpi](https://github.com/dev-sutriadi/apkrepo#memakai-repo-ini-di-raspberry-pi) dan kunci publik yang sudah terpasang, jalankan perintah berikut. Buka Ruztpi Education dari menu Pendidikan atau jalankan perintah terakhir dari terminal X11.
+
+```sh
+sudo apk update
+sudo apk add ruztpi-education
+ruztpi-education
+```
+
+Paket memasang satu program di `/usr/bin/ruztpi-education`, satu entri desktop dan ikon untuk rdesk serta X11. Latihan mengetik tetap tersedia terpisah di [rtype](https://github.com/dev-sutriadi/oldraspi-rtype).
+
+## Menjalankan arsip rilis di Alpine armhf
 
 Unduh `ruztpi-education-armv6-musl.tar.gz` dari [GitHub Releases](https://github.com/dev-sutriadi/oldraspi-education/releases) bila tersedia. Dari terminal di desktop X11 jalankan perintah berikut di folder unduhan. Gunakan hak administrator hanya untuk memasang paket.
 
@@ -58,3 +70,10 @@ Jalankan `pidof ruztpi-education` lalu `grep -E 'VmRSS|VmHWM' /proc/PID/status` 
 ## Pengembangan dan rilis
 
 Katalog di `core.c` mengatur nama, kategori dan topik. Kuis berbagi mesin di `modules/quiz.c`. Lintasan di `modules/logic.c`. Antarmuka dan area klik berada di `draw.c`. Dengan setiap penambahan fitur, naikkan VERSION dan perbarui docs/rilis.md. Workflow di main menguji X11 lalu mengompilasi Alpine ARMv6 di bawah QEMU untuk versi baru. Paket, pratinjau dan checksum dipasang langsung di GitHub Releases dan diunduh ulang untuk verifikasi. Workflow tidak mengunggah artefak Actions.
+
+### Urutan penerbitan
+
+1. Terbitkan tag dan GitHub Release melalui Actions. Pastikan unduhan lulus verifikasi SHA256.
+2. Setelah rilis berhasil, perbarui [APKBUILD di branch repo](https://github.com/dev-sutriadi/apkrepo/tree/repo/main/ruztpi-education) dengan versi, commit tepat dari tag dan SHA512 sumber. Gunakan pkgrel 0 untuk versi baru. Naikkan pkgrel untuk revisi pengemasan versi yang sama.
+3. Push resep ke branch repo di apkrepo agar workflow membangun ulang untuk Alpine 3.25 armhf, menandatangani dan menerbitkan ke Pages. Kunci privat tetap di apkrepo.
+4. Unduh indeks dan APK dari situs publik. Periksa tanda tangan keduanya, kecocokan versi dan arsitektur serta isi paket. Catat hasilnya di inventaris desktop. Uji fisik Raspberry Pi dilakukan terpisah.
