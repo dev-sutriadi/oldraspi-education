@@ -1,3 +1,9 @@
+## Legenda interaktif untuk 10 jenis unsur
+
+- Di tabel periodik, klik nama atau warna pada legenda. Tekan J untuk melihat jenis unsur terpilih.
+- Pilih Logam alkali, lalu bandingkan Li, Na dan K. Diagram menandai elektron terluar dengan titik merah yang lebih besar. Halaman ini juga menjelaskan mengapa hidrogen tergolong nonlogam.
+- Pilih Lihat detail atau tekan Enter untuk membuka gambar unsur. Esc kembali ke kelompok tanpa mengubah jawaban kuis. Seluruh penjelasan tersedia luring.
+
 ## Tabel periodik interaktif
 
 - Buka Sains → Unsur kimia → Tabel periodik (T). Klik salah satu dari 118 unsur untuk melihat gambar, sifat unsur dan diagram kulit elektron.

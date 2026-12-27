@@ -70,8 +70,8 @@ jobs:
           test -s docs/GPL-2.0.txt
           tar czf "$file" ruztpi-education README.md VERSION docs tools assets/kalzium/school.{rgb565,tar.gz}
           cp tests/home.png ruztpi-education.png
-          sha256sum "$file" ruztpi-education.png tests/{galeri,kredit,molekul,tabel,besi}.png | sed "s@tests/@@g" > SHA256SUMS
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "Ruztpi Education $TAG" --notes-file docs/rilis.md "$file" SHA256SUMS ruztpi-education.png tests/{galeri,kredit,molekul,tabel,besi}.png
+          sha256sum "$file" ruztpi-education.png tests/{galeri,kredit,molekul,tabel,besi,alkali}.png | sed "s@tests/@@g" > SHA256SUMS
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Ruztpi Education $TAG" --notes-file docs/rilis.md "$file" SHA256SUMS ruztpi-education.png tests/{galeri,kredit,molekul,tabel,besi,alkali}.png
           gh release download "$TAG" -D verify
           cd verify
           sha256sum -c SHA256SUMS

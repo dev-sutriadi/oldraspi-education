@@ -98,7 +98,7 @@ static void periodic(void){
     assert(hit(323,233).value==26&&hit(323,233).what==SHOW_DETAIL);
     assert(hit(714,111).value==2&&hit(714,350).value==118);
     assert(hit(127,403).value==57&&hit(674,443).value==103);
-    assert(!hit(340,169).what);
+    assert(!hit(303,169).what);
     for(int z=1;z<=ELEMENTS;z++){
         const Element *e=&chemistry[z];
         assert(e->row>=1&&e->row<=9&&e->col>=1&&e->col<=18&&e->family<10);
@@ -135,6 +135,57 @@ static void periodic(void){
     key(&s,XK_Escape,0);assert(s.page==TASK);
     assert(!memcmp(&before,&s.lesson,sizeof before));
     key(&s,XK_Tab,0);key(&s,'t',0);assert(s.page==TASK);
+}
+static void families(void){
+    static const int expected[FAMILIES]={6,6,38,11,7,7,6,7,15,15};
+    int seen[ELEMENTS+1]={0};
+    init_state(&s,NULL);s.persist=1;
+    key(&s,'4',0);key(&s,'1',0);key(&s,'t',0);render();
+    Lesson before;
+    memcpy(&before,&s.lesson,sizeof before);
+    for(int f=0;f<FAMILIES;f++){
+        int x=120+190*(f/5),y=107+22*(f%5);
+        assert(hit(x+7,y).what==SHOW_FAMILY&&hit(x+7,y).value==f);
+        click(x+45,y,SHOW_FAMILY);
+        assert(s.page==FAMILY&&chemistry[s.member].family==f);
+        int i=0;
+        for(int z=1;z<=ELEMENTS;z++){
+            if(chemistry[z].family!=f)continue;
+            click(59+71*(i%10),208+33*(i/10),PICK_MEMBER);
+            assert(s.page==FAMILY&&s.member==z);
+            assert(!seen[z]++);
+            if(f==ALKALI)assert(chemistry[z].col==1&&z!=1&&chemistry[z].shell[chemistry[z].row-1]==1);
+            if(z==11)assert(!cairo_surface_write_to_png(canvas,"tests/alkali.png"));
+            if(z==30)assert(!cairo_surface_write_to_png(canvas,"tests/transisi.png"));
+            if(z==118)assert(!cairo_surface_write_to_png(canvas,"tests/mulia.png"));
+            i++;
+        }
+        assert(i==expected[f]);
+        int end=s.member;
+        key(&s,XK_Right,0);
+        assert(s.member<end&&chemistry[s.member].family==f);
+        key(&s,XK_Left,0);assert(s.member==end);
+        key(&s,XK_F1,0);key(&s,XK_F2,0);key(&s,XK_Escape,0);
+        assert(s.page==FAMILY&&s.member==end);
+        click(620,221+33*((i+9)/10),SHOW_DETAIL);
+        assert(s.page==MEMBER_DETAIL&&s.member==end);
+        click(660,54,MEMBER_STEP);assert(s.member<end&&chemistry[s.member].family==f);
+        click(75,290,BACK);assert(s.page==FAMILY);
+        click(42,15,BACK);assert(s.page==PERIODIC&&s.element==1);
+    }
+    for(int z=1;z<=ELEMENTS;z++)assert(seen[z]==1);
+    key(&s,'j',0);assert(s.page==FAMILY&&s.member==1);
+    key(&s,XK_Tab,0);assert(chemistry[s.member].family==HALOGEN);
+    key(&s,XK_Up,0);assert(s.member==1);
+    key(&s,XK_Escape,0);render();
+    click(323,233,SHOW_DETAIL);assert(s.element==26);
+    click(82,288,SHOW_FAMILY);assert(s.member==26&&s.page==FAMILY);
+    key(&s,XK_Right,0);assert(s.member==27);
+    key(&s,XK_Return,0);assert(s.page==MEMBER_DETAIL);
+    key(&s,XK_Escape,0);key(&s,XK_Escape,0);
+    assert(s.page==DETAIL&&s.element==26);
+    key(&s,XK_Escape,0);key(&s,XK_Escape,0);
+    assert(s.page==TASK&&!memcmp(&before,&s.lesson,sizeof before));
 }
 static void quizzes(void){
     for(int app=MATH;app<=SCIENCE;app++)for(int t=0;t<3;t++){
@@ -189,8 +240,8 @@ static void routes(void){
 }
 int main(void){
     canvas=cairo_image_surface_create(CAIRO_FORMAT_RGB16_565,WIDTH,HEIGHT);
-    menu();gallery();periodic();quizzes();routes();
+    menu();gallery();periodic();families();quizzes();routes();
     cairo_surface_destroy(canvas);
-    puts("OK: 118 kartu unsur, launcher, riwayat, 12 topik kuis, 3 lintasan.");
+    puts("OK: 10 jenis dan 118 kartu unsur, launcher, riwayat, 12 topik kuis, 3 lintasan.");
     return 0;
 }

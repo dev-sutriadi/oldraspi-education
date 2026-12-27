@@ -4,11 +4,13 @@
 #include <stdbool.h>
 
 enum App { MATH, LANGUAGE, EARTH, SCIENCE, LOGIC, COUNT };
-enum ScreenId { HOME, TASK, HELP, SUMMARY, GALLERY, CREDITS, PERIODIC, DETAIL };
+enum ScreenId { HOME, TASK, HELP, SUMMARY, GALLERY, CREDITS, PERIODIC, DETAIL, FAMILY, MEMBER_DETAIL };
 enum Filter { ALL, STARRED, RECENT, KNOWLEDGE, SKILLS, FILTERS };
 enum Action { NONE, SELECT, OPEN, FILTER, STAR, BACK, SHOW_HELP, SHOW_CREDITS, EXIT_APP, TOPIC,
               ANSWER, NEXT, RESTART, MOVE, UNDO, RUN, SHOW_GALLERY, GOTO_PAGE,
-              SHOW_TABLE, SHOW_DETAIL };
+              SHOW_TABLE, SHOW_DETAIL, SHOW_FAMILY, PICK_MEMBER, MEMBER_STEP };
+enum FamilyId { ALKALI, ALKALINE, TRANSITION, POST_TRANSITION, METALLOID,
+                NONMETAL, HALOGEN, NOBLE, LANTHANIDE, ACTINIDE, FAMILIES };
 enum { ELEMENTS=118, PER_PAGE=12, ATLAS_PAGES=(ELEMENTS+PER_PAGE-1)/PER_PAGE };
 enum { WIDTH=760, HEIGHT=510, ROUNDS=10, MAX_STEPS=40, BOARD=6 };
 typedef struct {
@@ -39,6 +41,7 @@ typedef struct {
 } Lesson;
 typedef struct {
     int page, gallery, previous, detail_origin, element, selected, filter, quit, persist, dirty;
+    int member, family_origin;
     unsigned serial;
     Progress history[COUNT];
     Lesson lesson;

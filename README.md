@@ -16,6 +16,8 @@ Di **Sains → Unsur kimia**, pilih **Tabel periodik (T)**. Klik sekali pada sal
 
 Buka **Sains → Unsur kimia → Galeri (M)**. Gunakan ← dan → untuk melihat 118 unsur pada 10 halaman. Tekan 2 untuk tiga diagram molekul atau 1 untuk unsur. Esc melanjutkan kuis yang sama. F2 menampilkan kredit.
 
+Klik kotak warna atau nama pada **legenda** untuk melihat alasan pengelompokan. Pilih simbol anggota untuk membandingkan diagram atom dan elektron terluar. Tekan **J** dari tabel atau detail unsur untuk membuka kelompok yang sedang dipilih. [Contoh latihan logam alkali](docs/kimia.md#legenda-interaktif).
+
 Sebanyak 111 ilustrasi berasal dari Kalzium. Tujuh lainnya digambar langsung. Lihat [sumber dan cara memeriksa aset](docs/aset-kde.md). Simpan direktori assets di sebelah program jika memakai arsip rilis. Paket apk memasangnya otomatis.
 
 ## Memasang dari apkrepo

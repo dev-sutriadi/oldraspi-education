@@ -11,6 +11,9 @@ xdotool key --delay 100 f 1 2 Return Escape
 xdotool mousemove --window "$window" 262 385 click --repeat 2 --delay 100 1
 xdotool key --delay 80 Up Up Up Up Up Right Right Right Right Right Return
 xdotool key --delay 90 Escape 4 t
+xdotool mousemove --window "$window" 135 107 click 1
+xdotool mousemove --window "$window" 130 208 click 1
+xdotool key --delay 90 Return Escape Escape
 xdotool mousemove --window "$window" 323 233 click 1
 xdotool key --delay 90 Right Escape Escape m Right 2 F2 Escape Escape Escape
 xdotool keydown ctrl key q keyup ctrl

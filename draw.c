@@ -3,6 +3,7 @@
 #include "edu.h"
 #include "modules/molecules.h"
 #include "modules/atlas.h"
+#include "modules/families.h"
 #include <stdlib.h>
 #include "ui.h"
 #include <math.h>
@@ -14,7 +15,7 @@ enum { FACE=0xd4d0c8, LITE=0xeeeae2, PAPER=0xffffff, INK=0x151722,
        DARK=0x3e4145, DIM=0x817f77, NAVY=0x102d78, BLUE=0x2264af,
        GOLD=0xffcb43, GREEN=0x12603a, RED=0xb42129, SKY=0xb8ddff };
 static cairo_t *c;
-static Button buttons[ELEMENTS+16];
+static Button buttons[ELEMENTS+FAMILIES+16];
 static int count;
 static void add(int x,int y,int w,int h,int what,int value){
     assert(count<(int)(sizeof buttons/sizeof *buttons));
@@ -471,10 +472,13 @@ static void periodic(const State *s){
         text(20,116+(i-1)*39,-17,12,1,DARK,label);
     }
     /* Legend in the space above the transition metals. */
-    for(int i=0;i<10;i++){
+    for(int i=0;i<FAMILIES;i++){
         int x=120+(i/5)*190,y=107+(i%5)*22;
+        frame(x-5,y-10,180,21,0,LITE);
+        add(x-5,y-10,180,21,SHOW_FAMILY,i);
+        text(x+160,y,-18,14,1,NAVY,"›");
         box(x,y-7,16,15,DARK);box(x+1,y-6,14,13,palette[i]);
-        text(x+24,y,158,13,0,INK,family_name[i]);
+        text(x+24,y,131,13,0,INK,family_name[i]);
     }
     for(int i=0;i<2;i++){
         int y=97+(5+i)*39;
@@ -494,7 +498,11 @@ static void periodic(const State *s){
         add(x,y,38,38,SHOW_DETAIL,z);
     }
 }
-static void atom_diagram(const Element *e,int x,int y,const char *symbol){
+static int outer_shell(const Element *e){
+    for(int i=6;i>0;i--)if(e->shell[i])return i;
+    return 0;
+}
+static void atom_diagram(const Element *e,int x,int y,const char *symbol,int highlight){
     /* Schematic rings, not distances or electron trajectories. */
     for(int i=0;i<7;i++){
         int n=e->shell[i],r=24+i*10;
@@ -503,14 +511,82 @@ static void atom_diagram(const Element *e,int x,int y,const char *symbol){
         cairo_arc(c,x,y,r,0,6.284);cairo_stroke(c);
         for(int j=0;j<n;j++){
             double a=6.28318530718*j/n+i*.43;
-            dot(x+lround(r*cos(a)),y+lround(r*sin(a)),3,BLUE);
+            dot(x+lround(r*cos(a)),y+lround(r*sin(a)),i==highlight?4:3,i==highlight?RED:BLUE);
         }
     }
     dot(x,y,16,NAVY);
     text(x,y,-27,15,1,PAPER,symbol);
 }
+static void shell_counts(const Element *e,char *buf,size_t size){
+    buf[0]=0;
+    for(int i=0;i<7;i++)if(e->shell[i]){
+        size_t used=strlen(buf);
+        snprintf(buf+used,size-used,"%s%d",used?"  ·  ":"",e->shell[i]);
+    }
+}
+static void family_view(const State *s){
+    int z=s->member,kind=chemistry[z].family;
+    const Element *e=&chemistry[z];
+    char label[160],shells[48];
+    frame(8,34,744,444,1,PAPER);
+    box(10,36,740,41,NAVY);
+    box(26,46,21,21,palette[kind]);
+    text(59,56,302,21,1,PAPER,family_name[kind]);
+    button(396,42,170,29,"← Jenis sebelumnya",SHOW_FAMILY,(kind+FAMILIES-1)%FAMILIES,0);
+    button(572,42,165,29,"Jenis berikutnya →",SHOW_FAMILY,(kind+1)%FAMILIES,0);
+    for(int i=0;i<3;i++)
+        text(27,97+23*i,704,15,i==0,i==0?NAVY:INK,family_intro[kind][i]);
+    box(25,163,710,1,FACE);
+    int n=0;
+    for(int k=1;k<=ELEMENTS;k++){
+        if(chemistry[k].family!=kind)continue;
+        int x=26+(n%10)*71,y=193+(n/10)*33;
+        frame(x,y,67,30,k==z,k==z?NAVY:palette[kind]);
+        text(x+33,y+15,-57,16,1,k==z?PAPER:INK,atlas[k-1][0]);
+        add(x,y,67,30,PICK_MEMBER,k);
+        n++;
+    }
+    snprintf(label,sizeof label,"%d anggota   •   Pilih lambang unsur untuk membandingkan",n);
+    text(27,178,690,14,1,DARK,label);
+    int y=201+((n+9)/10)*33,h=466-y;
+    frame(24,y,712,h,1,0xeaf1fa);
+    int left=h>170?214:159;
+    int center=(24+left)/2;
+    int outer=outer_shell(e);
+    double scale=(h>170?81.:55.)/(28.+10.*outer);
+    if(scale>1.45)scale=1.45;
+    cairo_save(c);
+    cairo_translate(c,center,y+h/2);cairo_scale(c,scale,scale);
+    atom_diagram(e,0,0,atlas[z-1][0],outer);
+    cairo_restore(c);
+    int gap=(h-46)/4;
+    snprintf(label,sizeof label,"%s  (%s)   •   %d",atlas[z-1][1],atlas[z-1][0],z);
+    text(left,y+24,552-left,19,1,NAVY,label);
+    button(562,y+10,161,29,"Lihat detail (Enter)",SHOW_DETAIL,z,0);
+    if(e->row<=7)
+        snprintf(label,sizeof label,"Golongan %d    •    Periode %d",e->col,e->row);
+    else
+        snprintf(label,sizeof label,"Deret %s    •    Periode %d",family_name[kind],e->row-2);
+    text(left,y+24+gap,263,14,0,DARK,label);
+    snprintf(label,sizeof label,"%d elektron terluar",e->shell[outer]);
+    int marker=h>170?509:393;
+    dot(marker,y+24+gap,5,RED);
+    text(marker+13,y+24+gap,176,14,1,RED,label);
+    shell_counts(e,shells,sizeof shells);
+    snprintf(label,sizeof label,"Elektron per kulit     %s",shells);
+    text(left,y+24+gap*2,510,15,1,NAVY,label);
+    snprintf(label,sizeof label,"%s     %s",z>=103?"Konfigurasi (teori)":"Konfigurasi",e->configuration);
+    text(left,y+24+gap*3,510,14,0,INK,label);
+    if(kind==ALKALI||kind==ALKALINE){
+        const char *sym=atlas[z-1][0];
+        snprintf(label,sizeof label,"%s melepas %s elektron menjadi %s%s dengan %d elektron.",
+            sym,kind==ALKALI?"satu":"dua",sym,kind==ALKALI?"⁺":"²⁺",z-e->shell[outer]);
+        text(left,y+24+gap*4,720-left,14,0,INK,label);
+    }else text(left,y+24+gap*4,720-left,14,0,INK,member_reason(z));
+}
 static void detail(const State *s){
-    int z=s->element;
+    int from_family=s->page==MEMBER_DETAIL;
+    int z=from_family?s->member:s->element;
     const Element *e=&chemistry[z];
     const char *symbol=atlas[z-1][0];
     char label[128],position[80],shells[48]="",temperatures[80],particles[80];
@@ -518,8 +594,13 @@ static void detail(const State *s){
     box(10,36,740,43,NAVY);
     snprintf(label,sizeof label,"%s  (%s)",atlas[z-1][1],symbol);
     text(29,57,355,22,1,PAPER,label);
-    button(436,43,148,29,"← Sebelumnya",z>1?SHOW_DETAIL:NONE,z-1,0);
-    button(591,43,147,29,"Berikutnya →",z<ELEMENTS?SHOW_DETAIL:NONE,z+1,0);
+    if(from_family){
+        button(436,43,148,29,"← Sejenis",MEMBER_STEP,-1,0);
+        button(591,43,147,29,"Sejenis →",MEMBER_STEP,1,0);
+    }else{
+        button(436,43,148,29,"← Sebelumnya",z>1?SHOW_DETAIL:NONE,z-1,0);
+        button(591,43,147,29,"Berikutnya →",z<ELEMENTS?SHOW_DETAIL:NONE,z+1,0);
+    }
 
     frame(24,97,166,166,1,PAPER);
     FILE *f=artwork();
@@ -530,8 +611,10 @@ static void detail(const State *s){
         box(0,0,96,96,palette[e->family]);text(48,48,-86,38,1,NAVY,symbol);
     }
     cairo_restore(c);
-    box(25,275,164,31,palette[e->family]);
-    text(107,290,-154,15,1,INK,family_name[e->family]);
+    frame(25,275,164,31,0,palette[e->family]);
+    text(99,290,-133,15,1,INK,family_name[e->family]);
+    text(175,290,-18,15,1,NAVY,"?");
+    add(25,275,164,31,from_family?BACK:SHOW_FAMILY,e->family);
     text(107,327,-161,13,0,DARK,"Nomor atom");
     snprintf(label,sizeof label,"%d",z);
     text(107,358,-150,33,1,NAVY,label);
@@ -539,10 +622,7 @@ static void detail(const State *s){
     if(e->row<8)snprintf(position,sizeof position,"Golongan %d   •   Periode %d",e->col,e->row);
     else snprintf(position,sizeof position,"%s   •   Periode %d",family_name[e->family],e->row-2);
     snprintf(particles,sizeof particles,"%d proton   •   %d elektron",z,z);
-    for(int i=0;i<7;i++)if(e->shell[i]){
-        size_t used=strlen(shells);
-        snprintf(shells+used,sizeof shells-used,"%s%d",used?"  ·  ":"",e->shell[i]);
-    }
+    shell_counts(e,shells,sizeof shells);
     snprintf(temperatures,sizeof temperatures,"%s    /    %s",e->melt,e->boil);
     const char *rows[][2]={
         {"Letak",position},{"Atom netral",particles},{"Bobot atom standar",e->weight},
@@ -556,7 +636,7 @@ static void detail(const State *s){
         text(212,y-8,326,12,1,NAVY,rows[i][0]);text(212,y+8,326,14,0,INK,rows[i][1]);
     }
     text(646,115,-177,14,1,NAVY,"Kulit elektron");
-    atom_diagram(e,646,226,symbol);
+    atom_diagram(e,646,226,symbol,-1);
     text(646,335,-175,12,0,DARK,"Skema tanpa skala");
     box(24,386,712,59,0xf8f3da);
     text(36,400,680,13,1,NAVY,"Tahukah kamu?");
@@ -647,7 +727,7 @@ static void help(void){
         {"Kuis","Tekan 1–4 untuk menjawab dan Enter untuk melanjutkan."},
         {"Logika","Panah menyusun langkah. Backspace menghapus. Enter menjalankan."},
         {"Navigasi","Esc untuk kembali. Ctrl+Q untuk keluar dari aplikasi."},
-        {"Sains","Unsur kimia: T untuk tabel, M untuk galeri. Klik unsur untuk detail."},
+        {"Sains","T membuka tabel, M galeri. Klik legenda atau tekan J untuk jenis unsur."},
         {"Nilai","Skor terbaik per topik dan favorit disimpan di komputer ini."}
     };
     for(int i=0;i<(int)(sizeof rows/sizeof *rows);i++){
@@ -675,8 +755,11 @@ void paint(const State *s,cairo_surface_t *surface){
     const char *hint="Panah  Pilih      Enter  Buka      Tab  Ganti filter      F1  Bantuan";
     if(s->page==HOME)home(s);
     else if(s->page==GALLERY){gallery(s);hint="Klik kartu untuk detail    1  Unsur    2  Molekul    ← →  Halaman    Esc  Kuis";}
-    else if(s->page==PERIODIC){periodic(s);hint="Klik unsur atau pilih dengan panah dan tekan Enter.     Esc  Kuis";}
-    else if(s->page==DETAIL){detail(s);hint="← →  Ganti unsur      Esc  Kembali      F2  Kredit";}
+    else if(s->page==PERIODIC){periodic(s);hint="Klik unsur atau jenis pada legenda.     J  Jenis unsur     Enter  Detail";}
+    else if(s->page==FAMILY){family_view(s);hint="← →  Pilih unsur     ↑ ↓  Ganti jenis     Enter  Detail     Esc  Kembali";}
+    else if(s->page==DETAIL||s->page==MEMBER_DETAIL){
+        detail(s);hint="← →  Ganti unsur     J  Jenis unsur     Esc  Kembali     F2  Kredit";
+    }
     else if(s->page==CREDITS){credits();hint="Esc  Kembali ke tampilan sebelumnya";}
     else if(s->page==HELP){help();hint="Esc  Kembali ke tampilan sebelumnya";}
     else{

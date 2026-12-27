@@ -104,7 +104,33 @@ void action(State *s,int what,int value){
         if((s->page==TASK&&l->app==SCIENCE&&l->topic==0)||s->page==GALLERY)
             s->page=PERIODIC;
         break;
+    case SHOW_FAMILY:
+        if(value<0||value>=FAMILIES)break;
+        if(s->page==PERIODIC||s->page==DETAIL)s->family_origin=s->page;
+        else if(s->page!=FAMILY)break;
+        s->page=FAMILY;
+        if(chemistry[s->element].family==value)s->member=s->element;
+        else for(int z=1;z<=ELEMENTS;z++){
+            if(chemistry[z].family==value){s->member=z;break;}
+        }
+        break;
+    case PICK_MEMBER:
+        if(s->page==FAMILY&&value>=1&&value<=ELEMENTS&&
+           chemistry[value].family==chemistry[s->member].family)s->member=value;
+        break;
+    case MEMBER_STEP:
+        if((s->page==FAMILY||s->page==MEMBER_DETAIL)&&(value==1||value==-1)){
+            int z=s->member;
+            do{
+                z+=value;
+                if(z>ELEMENTS)z=1;
+                if(z<1)z=ELEMENTS;
+            }while(chemistry[z].family!=chemistry[s->member].family);
+            s->member=z;
+        }
+        break;
     case SHOW_DETAIL:
+        if(s->page==FAMILY&&value==s->member){s->page=MEMBER_DETAIL;break;}
         if(value<1||value>ELEMENTS)break;
         if(s->page==PERIODIC||(s->page==GALLERY&&s->gallery<ATLAS_PAGES)){
             s->detail_origin=s->page;
@@ -121,6 +147,8 @@ void action(State *s,int what,int value){
         break;
     case BACK:
         if(s->page==HELP||s->page==CREDITS)s->page=s->previous;
+        else if(s->page==MEMBER_DETAIL)s->page=FAMILY;
+        else if(s->page==FAMILY)s->page=s->family_origin;
         else if(s->page==DETAIL)s->page=s->detail_origin;
         else if(s->page==GALLERY||s->page==PERIODIC)s->page=TASK;
         else s->page=HOME;
@@ -171,6 +199,19 @@ void key(State *s,int k,int ctrl){
         return;
     }
     if(s->page==HELP||s->page==CREDITS){if(enter)action(s,BACK,0);return;}
+    if((s->page==PERIODIC||s->page==DETAIL)&&(k=='j'||k=='J')){
+        action(s,SHOW_FAMILY,chemistry[s->element].family);return;
+    }
+    if(s->page==FAMILY||s->page==MEMBER_DETAIL){
+        if(k==XK_Left||k==XK_Right)action(s,MEMBER_STEP,k==XK_Left?-1:1);
+        else if(enter&&s->page==FAMILY)action(s,SHOW_DETAIL,s->member);
+        else if(enter||(s->page==MEMBER_DETAIL&&(k=='j'||k=='J')))action(s,BACK,0);
+        else if(s->page==FAMILY&&(k==XK_Up||k==XK_Down||k==XK_Tab)){
+            int family=chemistry[s->member].family;
+            action(s,SHOW_FAMILY,(family+(k==XK_Up?-1:1)+FAMILIES)%FAMILIES);
+        }
+        return;
+    }
     if(s->page==DETAIL){
         if(k==XK_Left||k==XK_Right)action(s,SHOW_DETAIL,s->element+(k==XK_Left?-1:1));
         else if(enter)action(s,BACK,0);
