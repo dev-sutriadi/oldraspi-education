@@ -16,12 +16,11 @@ Terinspirasi [KDE Education Project](https://en.wikipedia.org/wiki/KDE_Education
 | Bahasa | KWordQuiz, Parley, Kanagram, KHangMan | Kosakata dua arah dan susun kata |
 | Geografi | KGeography, Marble | Bendera, ibu kota, negara |
 | Sains | Kalzium, KStars, Step | Unsur, tata surya, satuan fisika |
-| Mengetik | KTouch | Kata, kalimat, angka dan tanda baca |
 | Logika | KTurtle | Menyusun perintah robot pada tiga lintasan |
 
 ## Urutan pengembangan
 
 1. Buat katalog bersama, navigasi tetikus dan papan ketik, favorit, riwayat dan skor lokal.
-2. Uji latihan dari keenam aplikasi, lalu ukur waktu buka, respons mengetik, CPU saat diam dan RSS di Raspberry Pi.
+2. Uji latihan dari kelima aplikasi, lalu ukur waktu buka, respons tombol, CPU saat diam dan RSS di Raspberry Pi.
 3. Tambah bank soal yang dapat disunting guru. Pertahankan mesin latihan bersama untuk materi sejenis.
 4. Evaluasi geometri dan grafik di Matematika, peta luring di Geografi serta simulasi sederhana di Sains. Ukur biaya memori tiap penambahan sebelum memperluas paket bawaan.

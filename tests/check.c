@@ -1,0 +1,117 @@
+#define _POSIX_C_SOURCE 200809L
+#include "ui.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <X11/keysym.h>
+
+static State s;
+static cairo_surface_t *canvas;
+static void render(void){
+    paint(&s,canvas);
+    assert(cairo_surface_status(canvas)==CAIRO_STATUS_SUCCESS);
+}
+static void click(int x,int y,int what){
+    Button b=hit(x,y);
+    assert(b.what==what);
+    action(&s,b.what,b.value);
+    render();
+}
+static void menu(void){
+    int ids[COUNT];
+    char dir[]="/tmp/ruztpi-XXXXXX";
+    assert(mkdtemp(dir));
+    init_state(&s,dir);
+    assert(visible(&s,ids)==COUNT);
+    render();
+    click(34,209, FILTER);
+    assert(s.selected==-1 && !hit(690,459).what);
+    click(35,179,FILTER);
+    click(518,215,SELECT);
+    assert(s.selected==LANGUAGE);
+    click(88,460,STAR);
+    click(695,465,OPEN);
+    assert(s.page==TASK&&s.lesson.app==LANGUAGE);
+    click(610,14,SHOW_HELP);
+    assert(s.page==HELP);
+    click(65,12,BACK);
+    assert(s.page==TASK);
+    click(63,12,BACK);
+    key(&s,XK_Down,0);
+    key(&s,XK_Return,0);
+    assert(s.lesson.app==SCIENCE);
+    key(&s,XK_Escape,0);
+    action(&s,FILTER,RECENT);
+    assert(visible(&s,ids)==2&&ids[0]==SCIENCE&&ids[1]==LANGUAGE);
+    action(&s,FILTER,KNOWLEDGE);assert(visible(&s,ids)==4);
+    action(&s,FILTER,SKILLS);assert(visible(&s,ids)==1);
+    s.history[SCIENCE].best[2]=70;
+    save_state(&s);
+    assert(!s.dirty);
+    init_state(&s,dir);
+    assert(s.history[SCIENCE].best[2]==70);
+    action(&s,FILTER,STARRED);
+    assert(visible(&s,ids)==1&&s.selected==LANGUAGE);
+    key(&s,'f',0);assert(s.selected==-1);
+    assert(!unlink(s.path));assert(!rmdir(dir));
+}
+static void quizzes(void){
+    for(int app=MATH;app<=SCIENCE;app++)for(int t=0;t<3;t++){
+        init_state(&s,NULL);
+        key(&s,'1'+app,0);
+        for(int j=0;j<t;j++)key(&s,XK_Tab,0);
+        assert(s.lesson.topic==t);
+        for(int run=0;run<12;run++){
+            key(&s,XK_F5,0);
+            for(int i=0;i<ROUNDS;i++){
+                Question *q=&s.lesson.q;
+                key(&s,XK_Return,0);
+                assert(q->correct>=0&&q->correct<4&&q->picked==-1&&s.lesson.round==i);
+                for(int a=0;a<4;a++){
+                    assert(q->choice[a][0]);
+                    for(int b=0;b<a;b++)assert(strcmp(q->choice[a],q->choice[b]));
+                }
+                if(app==MATH){
+                    int a,b,v=atoi(q->choice[q->correct]);
+                    if(t==1){int d;assert(sscanf(q->title,"%d/%d = ?/%d",&a,&b,&d)==3&&a*d==v*b);}
+                    if(t==2)assert(sscanf(q->title,"%d%% dari %d",&a,&b)==2&&a*b==v*100);
+                    if(!t){
+                        char op[8];assert(sscanf(q->title,"%d %7s %d",&a,op,&b)==3);
+                        assert(v==(!strcmp(op,"+")?a+b:!strcmp(op,"−")?a-b:!strcmp(op,"×")?a*b:a/b));
+                    }
+                }
+                if(!run)render();
+                key(&s,'1'+(q->correct+(run%2))%4,0);
+                key(&s,'1'+q->correct,0);
+                if(!run)render();
+                key(&s,XK_Return,0);
+            }
+            assert(s.page==SUMMARY&&s.lesson.score==(run%2?0:10)&&s.history[app].best[t]==100);
+            if(!run)render();
+        }
+    }
+}
+static void routes(void){
+    for(int t=0;t<3;t++){
+        init_state(&s,NULL);key(&s,'5',0);
+        action(&s,TOPIC,t);
+        key(&s,XK_Left,0);key(&s,XK_Return,0);
+        assert(s.lesson.blocked==1);key(&s,XK_BackSpace,0);
+        const char *route=((const char*[]){"UUUUURRRRR","UUUUURRDDRRUUR","RRUUUUURRR"})[t];
+        while(*route){
+            int k=*route=='U'?XK_Up:*route=='D'?XK_Down:XK_Right;
+            key(&s,k,0);route++;
+        }
+        render();key(&s,XK_Return,0);
+        assert(s.lesson.complete&&s.history[LOGIC].best[t]==100);render();
+    }
+}
+int main(void){
+    canvas=cairo_image_surface_create(CAIRO_FORMAT_RGB16_565,WIDTH,HEIGHT);
+    menu();quizzes();routes();
+    cairo_surface_destroy(canvas);
+    puts("OK: launcher, riwayat, 12 topik kuis, 3 lintasan.");
+    return 0;
+}
