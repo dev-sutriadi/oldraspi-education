@@ -10,7 +10,9 @@ Pusat belajar klasik untuk Raspberry Pi ARMv6 dan Linux X11. Satu peluncur menam
 | 4 | Sains | Unsur kimia, tata surya, satuan fisika |
 | 5 | Logika | Tiga lintasan robot dengan rintangan |
 
-## Galeri kimia dan kredit
+## Tabel periodik, galeri dan kredit
+
+Di **Sains → Unsur kimia**, pilih **Tabel periodik (T)**. Klik sekali pada salah satu dari 118 unsur atau pilih dengan panah dan tekan Enter. Halaman detail menampilkan ilustrasi, sifat unsur, skema kulit elektron dan fakta singkat. Klik kartu di galeri untuk membuka detail yang sama. Esc mengembalikan tampilan asal. Lihat [panduan dan sumber data](docs/kimia.md).
 
 Buka **Sains → Unsur kimia → Galeri (M)**. Gunakan ← dan → untuk melihat 118 unsur pada 10 halaman. Tekan 2 untuk tiga diagram molekul atau 1 untuk unsur. Esc melanjutkan kuis yang sama. F2 menampilkan kredit.
 

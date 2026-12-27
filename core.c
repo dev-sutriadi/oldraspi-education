@@ -18,7 +18,7 @@ const Module catalog[COUNT]={
 const char *filters[FILTERS]={"Semua aplikasi","Favorit","Terakhir dibuka","Pengetahuan","Keterampilan"};
 
 void init_state(State *s,const char *config){
-    *s=(State){.page=HOME,.selected=0};
+    *s=(State){.page=HOME,.selected=0,.element=1};
     if(!config || !*config || snprintf(s->path,sizeof s->path,"%s/riwayat",config)>=(int)sizeof s->path)return;
     s->persist=1;
     FILE *f=fopen(s->path,"r");
@@ -100,14 +100,30 @@ void action(State *s,int what,int value){
         s->page=s->page==target?s->previous:target;
         break;
     }
+    case SHOW_TABLE:
+        if((s->page==TASK&&l->app==SCIENCE&&l->topic==0)||s->page==GALLERY)
+            s->page=PERIODIC;
+        break;
+    case SHOW_DETAIL:
+        if(value<1||value>ELEMENTS)break;
+        if(s->page==PERIODIC||(s->page==GALLERY&&s->gallery<ATLAS_PAGES)){
+            s->detail_origin=s->page;
+            s->page=DETAIL;
+        }
+        if(s->page==DETAIL)s->element=value;
+        break;
     case SHOW_GALLERY:
+        if(s->page==PERIODIC){s->page=GALLERY;s->gallery=(s->element-1)/PER_PAGE;break;}
         if(s->page==TASK && l->app==SCIENCE && l->topic==0){s->page=GALLERY;s->gallery=0;}
         break;
     case GOTO_PAGE:
         if(s->page==GALLERY&&value>=0&&value<=ATLAS_PAGES)s->gallery=value;
         break;
     case BACK:
-        s->page=(s->page==HELP||s->page==CREDITS)?s->previous:s->page==GALLERY?TASK:HOME;
+        if(s->page==HELP||s->page==CREDITS)s->page=s->previous;
+        else if(s->page==DETAIL)s->page=s->detail_origin;
+        else if(s->page==GALLERY||s->page==PERIODIC)s->page=TASK;
+        else s->page=HOME;
         break;
     case TOPIC:
         if(value!=l->topic || s->page==SUMMARY){begin(l,l->app,value);s->page=TASK;}
@@ -126,6 +142,24 @@ void action(State *s,int what,int value){
     default: break;
     }
 }
+static void table_key(State *s,int k,int enter){
+    if(enter){action(s,SHOW_DETAIL,s->element);return;}
+    if(k=='m'||k=='M'){action(s,SHOW_GALLERY,0);return;}
+    if(k==XK_Left&&s->element>1)s->element--;
+    if(k==XK_Right&&s->element<ELEMENTS)s->element++;
+    if(k!=XK_Up&&k!=XK_Down)return;
+    /* Follow the same column, skipping gaps in the short periods. */
+    const Element *from=&chemistry[s->element];
+    int nearest=10;
+    for(int z=1;z<=ELEMENTS;z++){
+        const Element *to=&chemistry[z];
+        int dist=k==XK_Up?from->row-to->row:to->row-from->row;
+        if(to->col==from->col&&dist>0&&dist<nearest){
+            s->element=z;
+            nearest=dist;
+        }
+    }
+}
 void key(State *s,int k,int ctrl){
     Lesson *l=&s->lesson;
     int enter=k==XK_Return||k==XK_KP_Enter;
@@ -137,6 +171,13 @@ void key(State *s,int k,int ctrl){
         return;
     }
     if(s->page==HELP||s->page==CREDITS){if(enter)action(s,BACK,0);return;}
+    if(s->page==DETAIL){
+        if(k==XK_Left||k==XK_Right)action(s,SHOW_DETAIL,s->element+(k==XK_Left?-1:1));
+        else if(enter)action(s,BACK,0);
+        return;
+    }
+    if(s->page==PERIODIC){table_key(s,k,enter);return;}
+    if(k=='t'||k=='T'){action(s,SHOW_TABLE,0);return;}
     if(s->page==GALLERY){
         if(enter||k=='m'||k=='M')action(s,BACK,0);
         else if(k=='1'||k=='2'||k==XK_Tab)

@@ -4,12 +4,19 @@
 #include <stdbool.h>
 
 enum App { MATH, LANGUAGE, EARTH, SCIENCE, LOGIC, COUNT };
-enum ScreenId { HOME, TASK, HELP, SUMMARY, GALLERY, CREDITS };
+enum ScreenId { HOME, TASK, HELP, SUMMARY, GALLERY, CREDITS, PERIODIC, DETAIL };
 enum Filter { ALL, STARRED, RECENT, KNOWLEDGE, SKILLS, FILTERS };
 enum Action { NONE, SELECT, OPEN, FILTER, STAR, BACK, SHOW_HELP, SHOW_CREDITS, EXIT_APP, TOPIC,
-              ANSWER, NEXT, RESTART, MOVE, UNDO, RUN, SHOW_GALLERY, GOTO_PAGE };
+              ANSWER, NEXT, RESTART, MOVE, UNDO, RUN, SHOW_GALLERY, GOTO_PAGE,
+              SHOW_TABLE, SHOW_DETAIL };
 enum { ELEMENTS=118, PER_PAGE=12, ATLAS_PAGES=(ELEMENTS+PER_PAGE-1)/PER_PAGE };
 enum { WIDTH=760, HEIGHT=510, ROUNDS=10, MAX_STEPS=40, BOARD=6 };
+typedef struct {
+    unsigned char row, col, family, shell[7];
+    const char *weight, *configuration, *melt, *boil, *year;
+} Element;
+extern const Element chemistry[ELEMENTS+1];
+extern const char *const notes[ELEMENTS+1];
 typedef struct {
     const char *id, *name, *description, *topics[3];
     int group;
@@ -31,7 +38,7 @@ typedef struct {
     int steps[MAX_STEPS], nsteps, reached, x, y, blocked;
 } Lesson;
 typedef struct {
-    int page, gallery, previous, selected, filter, quit, persist, dirty;
+    int page, gallery, previous, detail_origin, element, selected, filter, quit, persist, dirty;
     unsigned serial;
     Progress history[COUNT];
     Lesson lesson;

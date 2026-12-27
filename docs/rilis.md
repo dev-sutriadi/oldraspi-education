@@ -1,3 +1,9 @@
+## Tabel periodik interaktif
+
+- Buka Sains → Unsur kimia → Tabel periodik (T). Klik salah satu dari 118 unsur untuk melihat gambar, sifat unsur dan diagram kulit elektron.
+- Kartu galeri juga bisa diklik. Gunakan panah kiri dan kanan untuk berpindah unsur dan Esc untuk kembali. Kuis tetap tersimpan selama pengguna menjelajahi tabel.
+- Data tersedia luring. Lihat docs/kimia.md untuk sumber, penjelasan bobot atom dan catatan tentang angka perkiraan.
+
 ## Galeri kimia dan kredit
 
 - Sains → Unsur kimia → Galeri (M) menampilkan 118 kartu. Gunakan panah kiri dan kanan untuk mengganti halaman.

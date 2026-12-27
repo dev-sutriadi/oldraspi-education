@@ -87,6 +87,55 @@ static void gallery(void){
     assert(!memcmp(&before,&s.lesson,sizeof before));
     key(&s,XK_Tab,0);key(&s,'m',0);assert(s.page==TASK);
 }
+static void periodic(void){
+    init_state(&s,NULL);s.persist=1;
+    key(&s,'4',0);key(&s,'1',0);render();
+    Lesson before;
+    memcpy(&before,&s.lesson,sizeof before);
+    click(226,15,SHOW_TABLE);
+    assert(s.page==PERIODIC);
+    assert(!cairo_surface_write_to_png(canvas,"tests/tabel.png"));
+    assert(hit(323,233).value==26&&hit(323,233).what==SHOW_DETAIL);
+    assert(hit(714,111).value==2&&hit(714,350).value==118);
+    assert(hit(127,403).value==57&&hit(674,443).value==103);
+    assert(!hit(340,169).what);
+    for(int z=1;z<=ELEMENTS;z++){
+        const Element *e=&chemistry[z];
+        assert(e->row>=1&&e->row<=9&&e->col>=1&&e->col<=18&&e->family<10);
+        assert(notes[z]&&notes[z][0]&&e->weight[0]&&e->configuration[0]);
+        int electrons=0;
+        for(int i=0;i<7;i++)electrons+=e->shell[i];
+        assert(electrons==z);
+        int x=50+39*(e->col-1),y=116+39*(e->row-1)+(e->row>7?16:0);
+        click(x,y,SHOW_DETAIL);
+        assert(s.page==DETAIL&&s.element==z);
+        if(z==26){
+            assert(!strcmp(e->weight,"55,845"));
+            assert(!cairo_surface_write_to_png(canvas,"tests/besi.png"));
+            key(&s,XK_F2,0);key(&s,XK_Escape,0);
+            assert(s.page==DETAIL&&s.element==26);
+        }
+        if(z==1||z==ELEMENTS){
+            key(&s,z==1?XK_Left:XK_Right,0);
+            assert(s.element==z);
+        }
+        key(&s,XK_Escape,0);render();assert(s.page==PERIODIC);
+    }
+    key(&s,XK_Up,0);assert(s.element==86);
+    key(&s,XK_Down,0);key(&s,XK_Return,0);render();
+    assert(s.page==DETAIL&&s.element==118);
+    click(492,58,SHOW_DETAIL);assert(s.element==117);
+    click(673,59,SHOW_DETAIL);assert(s.element==118);
+    click(43,14,BACK);click(346,14,SHOW_GALLERY);
+    assert(s.gallery==9&&s.page==GALLERY);
+    click(440,320,SHOW_DETAIL);
+    assert(s.page==DETAIL&&s.element==118);
+    key(&s,XK_Escape,0);assert(s.page==GALLERY&&s.gallery==9);
+    key(&s,'t',0);assert(s.page==PERIODIC);
+    key(&s,XK_Escape,0);assert(s.page==TASK);
+    assert(!memcmp(&before,&s.lesson,sizeof before));
+    key(&s,XK_Tab,0);key(&s,'t',0);assert(s.page==TASK);
+}
 static void quizzes(void){
     for(int app=MATH;app<=SCIENCE;app++)for(int t=0;t<3;t++){
         init_state(&s,NULL);
@@ -140,8 +189,8 @@ static void routes(void){
 }
 int main(void){
     canvas=cairo_image_surface_create(CAIRO_FORMAT_RGB16_565,WIDTH,HEIGHT);
-    menu();gallery();quizzes();routes();
+    menu();gallery();periodic();quizzes();routes();
     cairo_surface_destroy(canvas);
-    puts("OK: launcher, riwayat, 12 topik kuis, 3 lintasan.");
+    puts("OK: 118 kartu unsur, launcher, riwayat, 12 topik kuis, 3 lintasan.");
     return 0;
 }

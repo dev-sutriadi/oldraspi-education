@@ -14,7 +14,7 @@ enum { FACE=0xd4d0c8, LITE=0xeeeae2, PAPER=0xffffff, INK=0x151722,
        DARK=0x3e4145, DIM=0x817f77, NAVY=0x102d78, BLUE=0x2264af,
        GOLD=0xffcb43, GREEN=0x12603a, RED=0xb42129, SKY=0xb8ddff };
 static cairo_t *c;
-static Button buttons[64];
+static Button buttons[ELEMENTS+16];
 static int count;
 static void add(int x,int y,int w,int h,int what,int value){
     assert(count<(int)(sizeof buttons/sizeof *buttons));
@@ -445,6 +445,124 @@ static int own_card(int n,int x,int y,const char *symbol){
     text(x,y+84,-80,26,0,PAPER,symbol);
     return 1;
 }
+static const int palette[]={
+    0xffb5a7,0xffda9b,0xffef9f,0xb9d9f6,0x8ddac9,
+    0xbdea9f,0x9ee7f5,0xd3c2ff,0xf6bdde,0xdecbb6
+};
+static const char *const family_name[]={
+    "Logam alkali","Alkali tanah","Logam transisi","Pascatransisi","Metaloid",
+    "Nonlogam","Halogen","Gas mulia","Lantanida","Aktinida"
+};
+static void periodic(const State *s){
+    char label[64];
+    frame(8,34,744,444,1,PAPER);
+    box(10,36,740,37,NAVY);
+    text(24,54,274,19,1,PAPER,"Tabel periodik unsur");
+    int current=s->element;
+    snprintf(label,sizeof label,"%d   •   %s   %s",current,atlas[current-1][0],atlas[current-1][1]);
+    text(352,54,223,15,1,PAPER,label);
+    button(582,41,159,27,"Detail (Enter)",SHOW_DETAIL,current,0);
+    for(int i=1;i<=18;i++){
+        snprintf(label,sizeof label,"%d",i);
+        text(50+(i-1)*39,86,-33,12,1,DARK,label);
+    }
+    for(int i=1;i<=7;i++){
+        snprintf(label,sizeof label,"%d",i);
+        text(20,116+(i-1)*39,-17,12,1,DARK,label);
+    }
+    /* Legend in the space above the transition metals. */
+    for(int i=0;i<10;i++){
+        int x=120+(i/5)*190,y=107+(i%5)*22;
+        box(x,y-7,16,15,DARK);box(x+1,y-6,14,13,palette[i]);
+        text(x+24,y,158,13,0,INK,family_name[i]);
+    }
+    for(int i=0;i<2;i++){
+        int y=97+(5+i)*39;
+        box(109,y,38,38,palette[8+i]);
+        text(128,y+19,-36,11,1,NAVY,i?"89–103":"57–71");
+        text(60,405+i*39,-92,13,1,DARK,family_name[8+i]);
+    }
+    for(int z=1;z<=ELEMENTS;z++){
+        const Element *e=&chemistry[z];
+        int x=31+(e->col-1)*39,y=97+(e->row-1)*39+(e->row>7?16:0);
+        box(x,y,38,38,z==current?NAVY:DIM);
+        int d=z==current?3:1;
+        box(x+d,y+d,38-2*d,38-2*d,palette[e->family]);
+        snprintf(label,sizeof label,"%d",z);
+        text(x+19,y+10,-32,11,0,DARK,label);
+        text(x+19,y+25,-32,16,1,INK,atlas[z-1][0]);
+        add(x,y,38,38,SHOW_DETAIL,z);
+    }
+}
+static void atom_diagram(const Element *e,int x,int y,const char *symbol){
+    /* Schematic rings, not distances or electron trajectories. */
+    for(int i=0;i<7;i++){
+        int n=e->shell[i],r=24+i*10;
+        if(!n)continue;
+        cairo_new_path(c);color(0x7893b1);cairo_set_line_width(c,1);
+        cairo_arc(c,x,y,r,0,6.284);cairo_stroke(c);
+        for(int j=0;j<n;j++){
+            double a=6.28318530718*j/n+i*.43;
+            dot(x+lround(r*cos(a)),y+lround(r*sin(a)),3,BLUE);
+        }
+    }
+    dot(x,y,16,NAVY);
+    text(x,y,-27,15,1,PAPER,symbol);
+}
+static void detail(const State *s){
+    int z=s->element;
+    const Element *e=&chemistry[z];
+    const char *symbol=atlas[z-1][0];
+    char label[128],position[80],shells[48]="",temperatures[80],particles[80];
+    frame(8,34,744,444,1,PAPER);
+    box(10,36,740,43,NAVY);
+    snprintf(label,sizeof label,"%s  (%s)",atlas[z-1][1],symbol);
+    text(29,57,355,22,1,PAPER,label);
+    button(436,43,148,29,"← Sebelumnya",z>1?SHOW_DETAIL:NONE,z-1,0);
+    button(591,43,147,29,"Berikutnya →",z<ELEMENTS?SHOW_DETAIL:NONE,z+1,0);
+
+    frame(24,97,166,166,1,PAPER);
+    FILE *f=artwork();
+    cairo_save(c);cairo_translate(c,35,108);cairo_scale(c,1.5,1.5);
+    int ok=f&&!fseek(f,(z-1)*18432L,SEEK_SET)&&illustration(f,48,0);
+    if(f)fclose(f);
+    if(!ok&&!own_card(z,48,0,symbol)){
+        box(0,0,96,96,palette[e->family]);text(48,48,-86,38,1,NAVY,symbol);
+    }
+    cairo_restore(c);
+    box(25,275,164,31,palette[e->family]);
+    text(107,290,-154,15,1,INK,family_name[e->family]);
+    text(107,327,-161,13,0,DARK,"Nomor atom");
+    snprintf(label,sizeof label,"%d",z);
+    text(107,358,-150,33,1,NAVY,label);
+
+    if(e->row<8)snprintf(position,sizeof position,"Golongan %d   •   Periode %d",e->col,e->row);
+    else snprintf(position,sizeof position,"%s   •   Periode %d",family_name[e->family],e->row-2);
+    snprintf(particles,sizeof particles,"%d proton   •   %d elektron",z,z);
+    for(int i=0;i<7;i++)if(e->shell[i]){
+        size_t used=strlen(shells);
+        snprintf(shells+used,sizeof shells-used,"%s%d",used?"  ·  ":"",e->shell[i]);
+    }
+    snprintf(temperatures,sizeof temperatures,"%s    /    %s",e->melt,e->boil);
+    const char *rows[][2]={
+        {"Letak",position},{"Atom netral",particles},{"Bobot atom standar",e->weight},
+        {"Leleh / didih (K)",temperatures},{"Dikenal sejak",e->year},
+        {z>=103?"Konfigurasi (teori)":"Konfigurasi elektron",e->configuration},
+        {"Elektron per kulit",shells}
+    };
+    for(int i=0;i<7;i++){
+        int y=114+39*i;
+        if(!(i%2))box(203,y-18,344,37,0xeaf1fa);
+        text(212,y-8,326,12,1,NAVY,rows[i][0]);text(212,y+8,326,14,0,INK,rows[i][1]);
+    }
+    text(646,115,-177,14,1,NAVY,"Kulit elektron");
+    atom_diagram(e,646,226,symbol);
+    text(646,335,-175,12,0,DARK,"Skema tanpa skala");
+    box(24,386,712,59,0xf8f3da);
+    text(36,400,680,13,1,NAVY,"Tahukah kamu?");
+    text(36,423,688,15,0,INK,notes[z]);
+    text(28,461,700,12,0,DARK,"—  Nilai tidak tersedia atau tidak berlaku.      Data dari CIAAW, PubChem dan NIST.");
+}
 static void gallery(const State *s){
     int page=s->gallery;
     char caption[96];
@@ -475,6 +593,7 @@ static void gallery(const State *s){
         if(k>=ELEMENTS)break;
         int x=80+120*(i%6),y=85+165*(i/6);
         frame(x-58,y,116,160,1,PAPER);
+        add(x-58,y,116,160,SHOW_DETAIL,k+1);
         if((!f||!illustration(f,x,y+7))&&!own_card(k+1,x,y+7,atlas[k][0])){
             box(x-48,y+7,96,96,0xeaf1fa);
             text(x,y+55,-91,35,1,NAVY,atlas[k][0]);
@@ -511,7 +630,7 @@ static void credits(void){
     }
     text(31,306,692,16,1,NAVY,"Acuan fitur dari KDE Education");
     text(31,332,694,14,0,INK,"KBruch, KAlgebra, KWordQuiz, Parley, Kanagram, KHangMan, KGeography,");
-    text(31,353,694,14,0,INK,"Marble, Kalzium, KStars, Step dan KTurtle.");
+    text(31,353,694,14,0,INK,"Marble, Kalzium, KStars, Step dan KTurtle. Data unsur dari CIAAW, PubChem dan NIST.");
     box(29,378,700,1,FACE);
     text(31,400,696,14,1,NAVY,"Sumber gambar dan lisensi");
     text(31,425,698,13,0,DARK,"SVG asli ada di assets/kalzium. Lihat NOTICE-Kalzium.txt dan GPL-2.0.txt di folder docs");
@@ -528,7 +647,7 @@ static void help(void){
         {"Kuis","Tekan 1–4 untuk menjawab dan Enter untuk melanjutkan."},
         {"Logika","Panah menyusun langkah. Backspace menghapus. Enter menjalankan."},
         {"Navigasi","Esc untuk kembali. Ctrl+Q untuk keluar dari aplikasi."},
-        {"Sains","Di Unsur kimia, M membuka galeri. F2 menampilkan kredit."},
+        {"Sains","Unsur kimia: T untuk tabel, M untuk galeri. Klik unsur untuk detail."},
         {"Nilai","Skor terbaik per topik dan favorit disimpan di komputer ini."}
     };
     for(int i=0;i<(int)(sizeof rows/sizeof *rows);i++){
@@ -544,15 +663,20 @@ void paint(const State *s,cairo_surface_t *surface){
         small_icon(ALL,19,16);
         text(37,16,279,14,1,INK,"Pusat Belajar");
     }else button(7,3,147,25,"←  Kembali (Esc)",BACK,0,0);
-    if(s->page==TASK)button(163,3,112,25,"Ulang (F5)",RESTART,0,0);
-    if(s->page==TASK&&s->lesson.app==SCIENCE&&s->lesson.topic==0)
-        button(281,3,123,25,"Galeri (M)",SHOW_GALLERY,0,0);
+    int chem=s->page==TASK&&s->lesson.app==SCIENCE&&s->lesson.topic==0;
+    if(chem||s->page==GALLERY)
+        button(160,3,143,25,"Tabel periodik (T)",SHOW_TABLE,0,0);
+    if(chem||s->page==PERIODIC)
+        button(308,3,96,25,"Galeri (M)",SHOW_GALLERY,0,0);
+    if(s->page==TASK&&!chem)button(163,3,112,25,"Ulang (F5)",RESTART,0,0);
     if(s->page!=CREDITS)button(410,3,117,25,"Kredit (F2)",SHOW_CREDITS,0,0);
     if(s->page!=HELP)button(533,3,128,25,"Bantuan (F1)",SHOW_HELP,0,0);
     button(667,3,86,25,"Keluar",EXIT_APP,0,0);
     const char *hint="Panah  Pilih      Enter  Buka      Tab  Ganti filter      F1  Bantuan";
     if(s->page==HOME)home(s);
-    else if(s->page==GALLERY){gallery(s);hint="1  Unsur    2  Molekul    ← →  Halaman    Esc  Kuis    •    Kalzium / KDE";}
+    else if(s->page==GALLERY){gallery(s);hint="Klik kartu untuk detail    1  Unsur    2  Molekul    ← →  Halaman    Esc  Kuis";}
+    else if(s->page==PERIODIC){periodic(s);hint="Klik unsur atau pilih dengan panah dan tekan Enter.     Esc  Kuis";}
+    else if(s->page==DETAIL){detail(s);hint="← →  Ganti unsur      Esc  Kembali      F2  Kredit";}
     else if(s->page==CREDITS){credits();hint="Esc  Kembali ke tampilan sebelumnya";}
     else if(s->page==HELP){help();hint="Esc  Kembali ke tampilan sebelumnya";}
     else{

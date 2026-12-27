@@ -3,8 +3,8 @@ CPPFLAGS += $(shell pkg-config --cflags x11 cairo)
 CFLAGS ?= -Os
 LDLIBS += $(shell pkg-config --libs x11 cairo) -lm
 FLAGS = -std=c11 -Wall -Wextra -Wpedantic -DVERSION='"$(shell cat VERSION)"' -I.
-COMMON = core.c modules/quiz.c modules/logic.c draw.c
-DEPS = $(COMMON) edu.h ui.h modules/molecules.h modules/atlas.h VERSION Makefile
+COMMON = core.c modules/quiz.c modules/logic.c modules/chemistry.c draw.c
+DEPS = $(COMMON) edu.h ui.h modules/molecules.h modules/atlas.h modules/data.inc VERSION Makefile
 
 .PHONY: all clean test
 ART = assets/kalzium/school.rgb565
