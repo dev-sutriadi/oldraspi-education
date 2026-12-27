@@ -1,3 +1,6 @@
 /ruztpi-education
 /tests/check
 /tests/*.png
+
+/assets/kalzium/*.rgb565
+/assets/kalzium/*.tmp

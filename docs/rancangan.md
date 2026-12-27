@@ -8,7 +8,7 @@ Satu peluncur klasik berbahasa Indonesia menampilkan seluruh aplikasi. Pilih sat
 
 ## Pengelompokan awal
 
-Terinspirasi [KDE Education Project](https://en.wikipedia.org/wiki/KDE_Education_Project) dan [katalog pendidikan KDE](https://apps.kde.org/categories/education/). Nama KDE di bawah menunjukkan kemiripan tujuan belajar. Implementasi dan ikon dibuat tersendiri. Cakupan awal hanya topik di kolom terakhir.
+Terinspirasi [KDE Education Project](https://en.wikipedia.org/wiki/KDE_Education_Project) dan [katalog pendidikan KDE](https://apps.kde.org/categories/education/). Nama KDE di bawah menunjukkan kemiripan tujuan belajar. Implementasi dan ikon peluncur dibuat tersendiri. Sejak 0.2.0, [aset pelajaran dari Kalzium](aset-kde.md) ditinjau per berkas. Cakupan awal hanya topik di kolom terakhir.
 
 | Aplikasi | Acuan fungsi | Topik tahap pertama |
 | --- | --- | --- |

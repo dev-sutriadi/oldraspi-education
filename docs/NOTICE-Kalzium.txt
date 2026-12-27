@@ -1,0 +1,54 @@
+Data adapted from Kalzium, KDE Education
+https://invent.kde.org/education/kalzium/-/tree/c88e47e0b9aa0cde35f95bdd14774d2f81e6051d/data
+License assignments in .reuse/dep5 at this revision.
+
+Flag designs and palettes adapted from data/maps/{fr,it,de,se,fi,dk}.png.
+OpenClipart (https://openclipart.org/), CC0-1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Molecular diagrams derived from data/molecules/water.cml,
+carbon_dioxide.cml and methane.cml. Structural data simplified for 2D.
+BSD-3-Clause
+
+Copyright (c) 2006 Jerome Pansanel <j.pansanel@pansanel.net>. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+may be used to endorse or promote products derived from this software without
+specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Kalzium school illustrations, data/iconsets/school/{1..118}.svg except
+2, 3, 9, 54, 60, 74, 83. Each of the 111 original SVGs included in
+assets/kalzium/school.tar.gz carries the creator and GPL/2.0 metadata.
+Copyright Jarle Akselsen. GNU General Public License version 2 (GPL-2.0-only).
+Distributed without warranty. See GPL-2.0.txt for the full terms.
+
+On 2026-12-27 Ruztpi Education rendered these illustrations at 96 x 96
+on white and converted them to little-endian RGB565. The image pack
+school.rgb565 (also stored as school.rgb565.gz in the repository)
+remains under GPL version 2. The seven empty slots are reserved for
+independent drawings by Ruztpi Education. See docs/aset-kde.md for
+instructions to regenerate the pack from the included editable SVGs
+using tools/render.c and tools/school.py. On Alpine, assets, docs and
+tools are in /usr/share/ruztpi-education. This notice and GPL-2.0.txt
+are in /usr/share/licenses/ruztpi-education.

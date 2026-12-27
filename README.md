@@ -10,6 +10,12 @@ Pusat belajar klasik untuk Raspberry Pi ARMv6 dan Linux X11. Satu peluncur menam
 | 4 | Sains | Unsur kimia, tata surya, satuan fisika |
 | 5 | Logika | Tiga lintasan robot dengan rintangan |
 
+## Galeri kimia dan kredit
+
+Buka **Sains → Unsur kimia → Galeri (M)**. Gunakan ← dan → untuk melihat 118 unsur pada 10 halaman. Tekan 2 untuk tiga diagram molekul atau 1 untuk unsur. Esc melanjutkan kuis yang sama. F2 menampilkan kredit.
+
+Sebanyak 111 ilustrasi berasal dari Kalzium. Tujuh lainnya digambar langsung. Lihat [sumber dan cara memeriksa aset](docs/aset-kde.md). Simpan direktori assets di sebelah program jika memakai arsip rilis. Paket apk memasangnya otomatis.
+
 ## Memasang dari apkrepo
 
 Di Alpine Linux 3.25 armhf dengan [repositori Ruztpi](https://github.com/dev-sutriadi/apkrepo#memakai-repo-ini-di-raspberry-pi) dan kunci publik yang sudah terpasang, jalankan perintah berikut. Buka Ruztpi Education dari menu Pendidikan atau jalankan perintah terakhir dari terminal X11.

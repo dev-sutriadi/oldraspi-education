@@ -94,11 +94,21 @@ void action(State *s,int what,int value){
         s->history[s->selected].last=++s->serial;s->dirty=1;
         begin(l,s->selected,0);break;
     case EXIT_APP: s->quit=1;break;
-    case SHOW_HELP:
-        if(s->page!=HELP){s->previous=s->page;s->page=HELP;}
-        else s->page=s->previous;
+    case SHOW_HELP:case SHOW_CREDITS:{
+        int target=what==SHOW_HELP?HELP:CREDITS;
+        if(s->page!=HELP&&s->page!=CREDITS)s->previous=s->page;
+        s->page=s->page==target?s->previous:target;
         break;
-    case BACK: s->page=(s->page==HELP)?s->previous:HOME;break;
+    }
+    case SHOW_GALLERY:
+        if(s->page==TASK && l->app==SCIENCE && l->topic==0){s->page=GALLERY;s->gallery=0;}
+        break;
+    case GOTO_PAGE:
+        if(s->page==GALLERY&&value>=0&&value<=ATLAS_PAGES)s->gallery=value;
+        break;
+    case BACK:
+        s->page=(s->page==HELP||s->page==CREDITS)?s->previous:s->page==GALLERY?TASK:HOME;
+        break;
     case TOPIC:
         if(value!=l->topic || s->page==SUMMARY){begin(l,l->app,value);s->page=TASK;}
         break;
@@ -120,12 +130,21 @@ void key(State *s,int k,int ctrl){
     Lesson *l=&s->lesson;
     int enter=k==XK_Return||k==XK_KP_Enter;
     if(ctrl && (k=='q'||k=='Q')){s->quit=1;return;}
+    if(k==XK_F2){action(s,SHOW_CREDITS,0);return;}
     if(k==XK_F1){action(s,SHOW_HELP,0);return;}
     if(k==XK_Escape){
         if(s->page!=HOME)action(s,BACK,0);
         return;
     }
-    if(s->page==HELP){if(enter)action(s,BACK,0);return;}
+    if(s->page==HELP||s->page==CREDITS){if(enter)action(s,BACK,0);return;}
+    if(s->page==GALLERY){
+        if(enter||k=='m'||k=='M')action(s,BACK,0);
+        else if(k=='1'||k=='2'||k==XK_Tab)
+            action(s,GOTO_PAGE,k=='2'||(k==XK_Tab&&s->gallery!=ATLAS_PAGES)?ATLAS_PAGES:0);
+        else if(k==XK_Left&&s->gallery<ATLAS_PAGES)action(s,GOTO_PAGE,s->gallery-1);
+        else if(k==XK_Right&&s->gallery<ATLAS_PAGES-1)action(s,GOTO_PAGE,s->gallery+1);
+        return;
+    }
     if(s->page==HOME){
         int ids[COUNT],n=visible(s,ids),i=0;
         while(i<n && ids[i]!=s->selected)i++;
@@ -139,6 +158,7 @@ void key(State *s,int k,int ctrl){
         }
         return;
     }
+    if(k=='m'||k=='M'){action(s,SHOW_GALLERY,0);return;}
     if(k==XK_Tab){action(s,TOPIC,(l->topic+1)%3);return;}
     if(k==XK_F5){action(s,RESTART,0);return;}
     if(s->page==SUMMARY || l->complete){if(enter)action(s,RESTART,0);return;}

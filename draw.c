@@ -1,3 +1,8 @@
+#define _POSIX_C_SOURCE 200809L
+#include <unistd.h>
+#include "edu.h"
+#include "modules/molecules.h"
+#include "modules/atlas.h"
 #include <stdlib.h>
 #include "ui.h"
 #include <math.h>
@@ -219,14 +224,16 @@ static void home(const State *s){
 }
 
 static void flag(int id){
-    int x=320,y=195,w=120,h=72;
+    /* Six flag designs adapted from Kalzium / OpenClipart, see NOTICE-Kalzium.txt. */
+    int w=id==2||id==3?108:id==8?115:id==9?126:id==10?95:120;
+    int x=380-w/2,y=195,h=72;
     int red=0xd91b32,blue=0x064596,green=0x008452;
     box(x-1,y-1,w+2,h+2,DARK);box(x,y,w,h,PAPER);
     switch(id){
     case 0:box(x,y,w,36,red);break;
     case 1:dot(x+60,y+36,22,red);break;
-    case 2:case 3:box(x,y,40,h,id==2?blue:green);box(x+80,y,40,h,red);break;
-    case 4:box(x,y,w,24,INK);box(x,y+24,w,24,red);box(x,y+48,w,24,GOLD);break;
+    case 2:case 3:box(x,y,36,h,id==2?0x00267f:0x008000);box(x+72,y,36,h,id==2?0xf31830:0xff0000);break;
+    case 4:box(x,y,w,24,0);box(x,y+24,w,24,0xff0000);box(x,y+48,w,24,0xffe600);break;
     case 5:
         box(x,y,w,24,0xff9637);box(x,y+48,w,24,green);
         dot(380,231,11,NAVY);dot(380,231,10,PAPER);
@@ -235,9 +242,10 @@ static void flag(int id){
     case 6:case 11:box(x,y,w,24,red);box(x,y+48,w,24,id==6?blue:red);break;
     case 7:box(x,y,w,h,0x006a4e);dot(x+54,y+36,24,red);break;
     default:{
-        int cross=id==8?GOLD:id==9?blue:PAPER;
-        box(x,y,w,h,id==8?blue:id==9?PAPER:red);
-        box(x+37,y,14,h,cross);box(x,y+29,w,14,cross);
+        int cross=id==8?0xffcc00:id==9?0x0062da:PAPER;
+        int width=id==8?14:id==9?21:10;
+        box(x,y,w,h,id==8?0x004073:id==9?PAPER:0xfb1b22);
+        box(x+(id==8?36:id==9?35:31),y,width,h,cross);box(x,y+(h-width)/2,w,width,cross);
     }}
 }
 static void quiz(const Lesson *l){
@@ -320,6 +328,195 @@ static void task(const State *s){
     }else if(l->app==LOGIC)logic(l);
     else quiz(l);
 }
+/* Draw just one illustration at a time. Editable SVGs never enter memory. */
+static FILE *artwork(void){
+    char path[4096];
+    const char *root="/usr/share/ruztpi-education";
+#ifdef EDU_TEST
+    root=".";
+#else
+    char exe[4096];
+    ssize_t n=readlink("/proc/self/exe",exe,sizeof exe-1);
+    if(n>0&&n<(ssize_t)sizeof exe-1){
+        exe[n]=0;
+        char *slash=strrchr(exe,'/');
+        if(slash){
+            *slash=0;
+            if(strcmp(exe,"/usr/bin"))root=exe;
+        }
+    }
+#endif
+    if(snprintf(path,sizeof path,"%s/assets/kalzium/school.rgb565",root)>=(int)sizeof path)return 0;
+    return fopen(path,"rb");
+}
+static int illustration(FILE *f,int x,int y){
+    cairo_surface_t *img=cairo_image_surface_create(CAIRO_FORMAT_RGB16_565,96,96);
+    cairo_surface_flush(img);
+    unsigned char *data=cairo_image_surface_get_data(img);
+    int ok=data&&cairo_image_surface_get_stride(img)==192&&
+        fread(data,192,96,f)==96&&data[0]+data[1]!=0; /* Black key for omitted cards. */
+    if(ok){
+        const unsigned short one=1;
+        if(!*(const unsigned char *)&one)for(int i=0;i<96*192;i+=2){
+            unsigned char b=data[i];data[i]=data[i+1];data[i+1]=b;
+        }
+        cairo_surface_mark_dirty(img);
+        cairo_save(c);
+        cairo_set_source_surface(c,img,x-48,y);
+        cairo_rectangle(c,x-48,y,96,96);cairo_fill(c);
+        cairo_restore(c);
+    }
+    cairo_surface_destroy(img);
+    return ok;
+}
+static void molecule(int x,int y,const Diagram *d){
+    for(int j=1;j<d->n;j++){
+        ModelAtom a=d->atom[j];
+        int dy=a.order==2?3:0; /* CO2 has horizontal double bonds. */
+        line(x,y-dy,x+a.x,y+a.y-dy,3,DARK);
+        if(dy)line(x,y+dy,x+a.x,y+a.y+dy,3,DARK);
+    }
+    for(int j=0;j<d->n;j++){
+        ModelAtom a=d->atom[j];
+        char label[]={a.symbol,0};
+        int fg=a.symbol=='H'?INK:PAPER,bg=a.symbol=='H'?SKY:a.symbol=='O'?RED:DARK;
+        dot(x+a.x,y+a.y,16,INK);dot(x+a.x,y+a.y,15,bg);
+        text(x+a.x,y+a.y,-26,16,1,fg,label);
+    }
+}
+/* Original vector drawings for the seven SVGs not redistributed here. */
+static int own_card(int n,int x,int y,const char *symbol){
+    int a=x-48;
+    switch(n){
+    case 2: /* Helium balloon */
+        line(x,y+50,x+8,y+61,1,DARK);line(x+8,y+61,x+3,y+71,1,DARK);
+        dot(x,y+29,25,NAVY);dot(x,y+29,23,BLUE);
+        dot(x-8,y+18,6,SKY);dot(x-8,y+17,4,PAPER);box(x-3,y+52,7,6,NAVY);
+        break;
+    case 3: /* Lithium-ion phone battery */
+        frame(x-20,y+3,40,66,0,DARK);box(x-15,y+11,30,47,PAPER);
+        box(x-5,y+6,10,2,FACE);dot(x,y+63,3,FACE);
+        box(x-5,y+18,10,4,INK);box(x-10,y+21,20,29,INK);
+        box(x-8,y+23,16,25,PAPER);
+        for(int i=0;i<3;i++)box(x-7,y+29+6*i,14,5,GREEN);
+        break;
+    case 9: /* Fluoride toothpaste */
+        box(a+7,y+44,82,7,BLUE);box(a+7,y+42,48,4,SKY);
+        for(int i=0;i<9;i++)box(a+57+3*i,y+31,2,13,0x109696);
+        line(a+57,y+28,a+79,y+28,6,NAVY);dot(a+80,y+27,4,NAVY);
+        line(a+57,y+27,a+79,y+27,3,SKY);line(a+79,y+27,a+84,y+22,3,SKY);
+        break;
+    case 54: /* Xenon camera flash */
+        frame(x-32,y+26,64,39,0,DARK);box(x-18,y+5,36,21,INK);
+        box(x-15,y+8,30,12,SKY);box(x-13,y+10,26,8,PAPER);
+        dot(x,y+45,16,FACE);dot(x,y+45,13,INK);dot(x,y+45,9,NAVY);
+        dot(x-3,y+42,3,SKY);box(x+20,y+31,7,4,RED);
+        break;
+    case 60: /* Neodymium disc magnets */
+        for(int i=0;i<3;i++){
+            int p=x-7+7*i,q=y+45-i*13;
+            box(p-23,q,46,10,DARK);box(p-19,q,7,10,FACE);
+            cairo_save(c);cairo_translate(c,p,q);cairo_scale(c,1,.38);
+            dot(0,0,23,DARK);dot(0,0,21,FACE);dot(-3,-2,14,LITE);
+            cairo_restore(c);
+        }
+        break;
+    case 74: /* Tungsten filament */
+        dot(x,y+26,23,DARK);dot(x,y+26,21,0xffeb99);
+        box(x-10,y+42,20,11,0xffeb99);
+        for(int i=-1;i<=1;i+=2)line(x+i*5,y+52,x+i*10,y+26,2,DARK);
+        for(int i=0;i<4;i++)line(x-10+5*i,y+26+i%2*6,x-5+5*i,y+32-i%2*6,2,RED);
+        box(x-10,y+53,20,13,DARK);
+        for(int i=0;i<3;i++)box(x-10,y+54+4*i,20,2,FACE);
+        break;
+    case 83: /* Stepped bismuth crystal */
+        cairo_save(c);cairo_translate(c,x,y+34);cairo_scale(c,1,.75);cairo_rotate(c,.55);
+        for(int i=0;i<7;i++){
+            int r=32-i*4;
+            int palette[]={NAVY,BLUE,0x079b98,GOLD,RED,0x873d99,NAVY};
+            box(-r,-r,2*r,2*r,palette[i]);
+            line(-r,-r,r,-r,1,SKY);line(-r,-r,-r,r,1,LITE);
+        }
+        cairo_restore(c);
+        break;
+    default:return 0;
+    }
+    box(a,y+72,96,24,0x959b95);
+    text(x,y+84,-80,26,0,PAPER,symbol);
+    return 1;
+}
+static void gallery(const State *s){
+    int page=s->gallery;
+    char caption[96];
+    frame(8,34,744,444,1,PAPER);
+    box(10,36,740,38,NAVY);
+    text(26,55,320,18,1,PAPER,"Sains   /   Galeri kimia");
+    button(428,42,153,26,"Unsur (1)",GOTO_PAGE,0,page<ATLAS_PAGES);
+    button(585,42,153,26,"Molekul (2)",GOTO_PAGE,ATLAS_PAGES,page==ATLAS_PAGES);
+    if(page==ATLAS_PAGES){
+        static const char *labels[]={"Air  •  H₂O","Karbon dioksida  •  CO₂","Metana  •  CH₄"};
+        static const char *info[]={"2 hidrogen dan 1 oksigen","1 karbon dan 2 oksigen","1 karbon dan 4 hidrogen"};
+        text(380,125,-685,20,1,NAVY,"Ikatan dalam molekul");
+        text(380,156,-680,14,0,DARK,"Setiap lingkaran mewakili satu atom. Dua garis menunjukkan ikatan rangkap dua.");
+        for(int i=0;i<3;i++){
+            int x=140+i*240;
+            if(i)box(x-120,188,1,199,FACE);
+            molecule(x,i?261:239,&diagrams[i]);
+            text(x,356,-220,16,1,NAVY,labels[i]);
+            text(x,385,-224,14,0,INK,info[i]);
+        }
+        text(380,445,-694,14,0,DARK,"Diagram dua dimensi ini menyederhanakan bentuk ruang molekul.");
+        return;
+    }
+    FILE *f=artwork();
+    if(f&&fseek(f,(long)page*PER_PAGE*192*96,SEEK_SET)){fclose(f);f=NULL;}
+    for(int i=0;i<PER_PAGE;i++){
+        int k=page*PER_PAGE+i;
+        if(k>=ELEMENTS)break;
+        int x=80+120*(i%6),y=85+165*(i/6);
+        frame(x-58,y,116,160,1,PAPER);
+        if((!f||!illustration(f,x,y+7))&&!own_card(k+1,x,y+7,atlas[k][0])){
+            box(x-48,y+7,96,96,0xeaf1fa);
+            text(x,y+55,-91,35,1,NAVY,atlas[k][0]);
+        }
+        snprintf(caption,sizeof caption,"%d  •  %s",k+1,atlas[k][0]);
+        text(x,y+119,-108,15,1,NAVY,caption);
+        text(x,y+141,-108,14,0,INK,atlas[k][1]);
+    }
+    if(f)fclose(f);
+    int first=page*PER_PAGE+1,end=first+PER_PAGE-1;
+    snprintf(caption,sizeof caption,"Nomor atom %d–%d     •     Halaman %d / %d",first,end>ELEMENTS?ELEMENTS:end,page+1,ATLAS_PAGES);
+    text(380,445,-375,15,1,NAVY,caption);
+    button(23,427,157,34,"←  Sebelumnya",page?GOTO_PAGE:NONE,page-1,0);
+    button(580,427,157,34,"Berikutnya  →",page+1<ATLAS_PAGES?GOTO_PAGE:NONE,page+1,0);
+}
+static void credits(void){
+    frame(8,34,744,444,1,PAPER);
+    box(10,36,740,56,NAVY);
+    text(30,63,540,22,1,PAPER,"Kredit Ruztpi Education");
+    text(654,63,80,15,1,PAPER,"v" VERSION);
+    text(31,121,690,18,1,NAVY,"Kalzium  •  KDE Education");
+    text(31,146,690,14,0,DARK,"invent.kde.org/education/kalzium    •    7 ilustrasi tambahan oleh Ruztpi Education");
+    const char *rows[][3]={
+        {"111 ilustrasi unsur","Jarle Akselsen","GPL-2.0-only"},
+        {"Data molekul","Jerome Pansanel (2006)","BSD-3-Clause"},
+        {"Enam bendera","OpenClipart","CC0-1.0"}
+    };
+    for(int i=0;i<3;i++){
+        int y=187+i*36;
+        if(i!=1)box(29,y-18,700,36,0xeaf1fa);
+        text(41,y,185,14,1,NAVY,rows[i][0]);
+        text(246,y,280,14,0,INK,rows[i][1]);
+        text(576,y,140,14,1,DARK,rows[i][2]);
+    }
+    text(31,306,692,16,1,NAVY,"Acuan fitur dari KDE Education");
+    text(31,332,694,14,0,INK,"KBruch, KAlgebra, KWordQuiz, Parley, Kanagram, KHangMan, KGeography,");
+    text(31,353,694,14,0,INK,"Marble, Kalzium, KStars, Step dan KTurtle.");
+    box(29,378,700,1,FACE);
+    text(31,400,696,14,1,NAVY,"Sumber gambar dan lisensi");
+    text(31,425,698,13,0,DARK,"SVG asli ada di assets/kalzium. Lihat NOTICE-Kalzium.txt dan GPL-2.0.txt di folder docs");
+    text(31,446,698,13,0,DARK,"atau di /usr/share/licenses/ruztpi-education jika dipasang lewat apk.");
+}
 static void help(void){
     frame(8,34,744,444,1,PAPER);
     text(36,72,680,24,1,NAVY,"Panduan Ruztpi Education");
@@ -331,6 +528,7 @@ static void help(void){
         {"Kuis","Tekan 1–4 untuk menjawab dan Enter untuk melanjutkan."},
         {"Logika","Panah menyusun langkah. Backspace menghapus. Enter menjalankan."},
         {"Navigasi","Esc untuk kembali. Ctrl+Q untuk keluar dari aplikasi."},
+        {"Sains","Di Unsur kimia, M membuka galeri. F2 menampilkan kredit."},
         {"Nilai","Skor terbaik per topik dan favorit disimpan di komputer ini."}
     };
     for(int i=0;i<(int)(sizeof rows/sizeof *rows);i++){
@@ -347,10 +545,15 @@ void paint(const State *s,cairo_surface_t *surface){
         text(37,16,279,14,1,INK,"Pusat Belajar");
     }else button(7,3,147,25,"←  Kembali (Esc)",BACK,0,0);
     if(s->page==TASK)button(163,3,112,25,"Ulang (F5)",RESTART,0,0);
+    if(s->page==TASK&&s->lesson.app==SCIENCE&&s->lesson.topic==0)
+        button(281,3,123,25,"Galeri (M)",SHOW_GALLERY,0,0);
+    if(s->page!=CREDITS)button(410,3,117,25,"Kredit (F2)",SHOW_CREDITS,0,0);
     if(s->page!=HELP)button(533,3,128,25,"Bantuan (F1)",SHOW_HELP,0,0);
     button(667,3,86,25,"Keluar",EXIT_APP,0,0);
     const char *hint="Panah  Pilih      Enter  Buka      Tab  Ganti filter      F1  Bantuan";
     if(s->page==HOME)home(s);
+    else if(s->page==GALLERY){gallery(s);hint="1  Unsur    2  Molekul    ← →  Halaman    Esc  Kuis    •    Kalzium / KDE";}
+    else if(s->page==CREDITS){credits();hint="Esc  Kembali ke tampilan sebelumnya";}
     else if(s->page==HELP){help();hint="Esc  Kembali ke tampilan sebelumnya";}
     else{
         task(s);

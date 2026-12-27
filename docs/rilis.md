@@ -1,3 +1,12 @@
+## Galeri kimia dan kredit
+
+- Sains → Unsur kimia → Galeri (M) menampilkan 118 kartu. Gunakan panah kiri dan kanan untuk mengganti halaman.
+- Tekan 2 untuk melihat diagram air, karbon dioksida dan metana. Esc kembali ke kuis tanpa mengulang.
+- F2 membuka kredit. Sebanyak 111 ilustrasi Kalzium karya Jarle Akselsen disertai sumber SVG dan GPL versi 2. Tujuh ilustrasi tambahan digambar langsung.
+- Geografi memakai enam desain bendera OpenClipart melalui Kalzium. Lihat docs/NOTICE-Kalzium.txt dalam arsip untuk atribusi dan lisensi.
+
+## Pemasangan
+
 Launcher klasik dengan lima aplikasi dan 15 topik luring. Gunakan paket ARMv6 musl pada Alpine Linux armhf dengan desktop X11.
 
 ```sh

@@ -4,16 +4,20 @@ CFLAGS ?= -Os
 LDLIBS += $(shell pkg-config --libs x11 cairo) -lm
 FLAGS = -std=c11 -Wall -Wextra -Wpedantic -DVERSION='"$(shell cat VERSION)"' -I.
 COMMON = core.c modules/quiz.c modules/logic.c draw.c
-DEPS = $(COMMON) edu.h ui.h VERSION Makefile
+DEPS = $(COMMON) edu.h ui.h modules/molecules.h modules/atlas.h VERSION Makefile
 
 .PHONY: all clean test
+ART = assets/kalzium/school.rgb565
 all: ruztpi-education
 
-ruztpi-education: main.c $(DEPS)
+$(ART): $(ART).gz
+	gzip -dc $< > $@.tmp && test "$$(wc -c < $@.tmp)" -eq 2174976 && mv $@.tmp $@
+
+ruztpi-education: main.c $(DEPS) | $(ART)
 	$(CC) $(CPPFLAGS) $(FLAGS) $(CFLAGS) main.c $(COMMON) $(LDFLAGS) $(LDLIBS) -o $@
 
-tests/check: tests/check.c $(DEPS)
-	$(CC) $(CPPFLAGS) $(FLAGS) $(CFLAGS) tests/check.c $(COMMON) $(LDFLAGS) $(LDLIBS) -o $@
+tests/check: tests/check.c $(DEPS) | $(ART)
+	$(CC) $(CPPFLAGS) $(FLAGS) $(CFLAGS) -DEDU_TEST tests/check.c $(COMMON) $(LDFLAGS) $(LDLIBS) -o $@
 
 test: ruztpi-education tests/check
 	./tests/check
@@ -22,4 +26,4 @@ test: ruztpi-education tests/check
 	@for app in hitung bahasa bumi sains logika; do ./ruztpi-education --preview tests/$$app.png $$app || exit 1; done
 
 clean:
-	rm -f ruztpi-education tests/check tests/*.png
+	rm -f ruztpi-education tests/check tests/*.png $(ART) $(ART).tmp

@@ -57,6 +57,36 @@ static void menu(void){
     key(&s,'f',0);assert(s.selected==-1);
     assert(!unlink(s.path));assert(!rmdir(dir));
 }
+static void gallery(void){
+    init_state(&s,NULL);
+    key(&s,'4',0);render();
+    Lesson before;
+    memcpy(&before,&s.lesson,sizeof before);
+    click(321,16,SHOW_GALLERY);
+    assert(s.page==GALLERY&&s.gallery==0);
+    assert(!cairo_surface_write_to_png(canvas,"tests/galeri.png"));
+    click(629,444,GOTO_PAGE);
+    assert(s.gallery==1);
+    key(&s,XK_Left,0);
+    for(int i=0;i<ATLAS_PAGES;i++){
+        render();assert(s.gallery==i);
+        key(&s,XK_Right,0);
+    }
+    assert(s.gallery==ATLAS_PAGES-1);
+    click(659,52,GOTO_PAGE);
+    assert(s.gallery==ATLAS_PAGES);
+    assert(!cairo_surface_write_to_png(canvas,"tests/molekul.png"));
+    click(442,15,SHOW_CREDITS);
+    assert(s.page==CREDITS);
+    assert(!cairo_surface_write_to_png(canvas,"tests/kredit.png"));
+    key(&s,XK_F1,0);assert(s.page==HELP);
+    key(&s,XK_F2,0);key(&s,XK_Escape,0);
+    assert(s.page==GALLERY&&s.gallery==ATLAS_PAGES);
+    key(&s,'1',0);assert(!s.gallery);
+    key(&s,XK_Escape,0);assert(s.page==TASK);
+    assert(!memcmp(&before,&s.lesson,sizeof before));
+    key(&s,XK_Tab,0);key(&s,'m',0);assert(s.page==TASK);
+}
 static void quizzes(void){
     for(int app=MATH;app<=SCIENCE;app++)for(int t=0;t<3;t++){
         init_state(&s,NULL);
@@ -110,7 +140,7 @@ static void routes(void){
 }
 int main(void){
     canvas=cairo_image_surface_create(CAIRO_FORMAT_RGB16_565,WIDTH,HEIGHT);
-    menu();quizzes();routes();
+    menu();gallery();quizzes();routes();
     cairo_surface_destroy(canvas);
     puts("OK: launcher, riwayat, 12 topik kuis, 3 lintasan.");
     return 0;

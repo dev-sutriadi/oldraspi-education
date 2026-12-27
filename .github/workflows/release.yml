@@ -48,7 +48,7 @@ jobs:
       - name: Kompilasi dan uji Alpine armhf
         if: steps.version.outputs.tag
         run: |
-          docker run --rm --platform linux/arm/v6 -v "$PWD:/src" -w /src alpine:3.23 sh -ec '
+          docker run --rm --platform linux/arm/v6 -v "$PWD:/src" -w /src alpine:3.25 sh -ec '
             test "$(apk --print-arch)" = armhf
             apk add --no-cache build-base pkgconf cairo-dev libx11-dev font-dejavu
             make test CFLAGS="-Os -march=armv6 -marm -mfpu=vfp -mfloat-abi=hard"
@@ -65,10 +65,13 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           file=ruztpi-education-armv6-musl.tar.gz
-          tar czf "$file" ruztpi-education README.md VERSION docs
+          test -s docs/NOTICE-Kalzium.txt
+          test "$(tar tzf assets/kalzium/school.tar.gz | wc -l)" -eq 111
+          test -s docs/GPL-2.0.txt
+          tar czf "$file" ruztpi-education README.md VERSION docs tools assets/kalzium/school.{rgb565,tar.gz}
           cp tests/home.png ruztpi-education.png
-          sha256sum "$file" ruztpi-education.png > SHA256SUMS
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "Ruztpi Education $TAG" --notes-file docs/rilis.md "$file" SHA256SUMS ruztpi-education.png
+          sha256sum "$file" ruztpi-education.png tests/{galeri,kredit,molekul}.png | sed "s@tests/@@g" > SHA256SUMS
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Ruztpi Education $TAG" --notes-file docs/rilis.md "$file" SHA256SUMS ruztpi-education.png tests/{galeri,kredit,molekul}.png
           gh release download "$TAG" -D verify
           cd verify
           sha256sum -c SHA256SUMS
